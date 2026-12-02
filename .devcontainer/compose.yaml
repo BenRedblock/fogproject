@@ -1,0 +1,39 @@
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    init: true
+    working_dir: /workspace/fogproject
+    volumes:
+      - ..:/workspace/fogproject
+    environment:
+      FOG_DEV_DB_HOST: database
+      FOG_DEV_DB_NAME: fog
+      FOG_DEV_DB_USER: fog
+      FOG_DEV_DB_PASSWORD: fog-dev-only
+      FOG_DEV_SCHEMA_TOKEN: fog-dev-only
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: fog
+      MARIADB_USER: fog
+      MARIADB_PASSWORD: fog-dev-only
+      MARIADB_ROOT_PASSWORD: fog-root-dev-only
+    volumes:
+      - fog-database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  fog-database:

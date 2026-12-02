@@ -1,0 +1,26 @@
+{
+  "name": "FOG Project (local development)",
+  "dockerComposeFile": "compose.yaml",
+  "service": "web",
+  "workspaceFolder": "/workspace/fogproject",
+  "remoteUser": "vscode",
+  "updateRemoteUserUID": true,
+  "forwardPorts": [
+    80
+  ],
+  "portsAttributes": {
+    "80": {
+      "label": "FOG web",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "composer install --no-interaction --prefer-dist && composer install --working-dir=packages/web --no-interaction --prefer-dist",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "bmewburn.vscode-intelephense-client"
+      ]
+    }
+  },
+  "shutdownAction": "stopCompose"
+}
