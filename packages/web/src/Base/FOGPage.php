@@ -7445,6 +7445,9 @@ abstract class FOGPage extends FOGBase
             case 'payload':
                 $want = self::BOOT_ROLE_PAYLOAD;
                 break;
+            case 'fdt':
+                $want = null;
+                break;
             default:
                 $want = self::BOOT_ROLE_KERNEL;
                 break;
@@ -7459,13 +7462,17 @@ abstract class FOGPage extends FOGBase
                 continue;
             }
             /**
-             * bootFileInfo(), not bootFileRole(): the role is the same answer
-             * either way, but going through the record means a render costs a
-             * stat and one query rather than a 4KiB read of every file in the
-             * directory, on every host form, group form, mass edit modal and
-             * settings page.
+             * For classified roles, bootFileInfo(), not bootFileRole(): the
+             * role is the same answer either way, but going through the record
+             * means a render costs a stat and one query rather than a 4KiB read
+             * of every file in the directory. DTBs are selected by extension
+             * instead; they are not one of the FOS boot-file roles.
              */
-            if (self::bootFileInfo($path)['role'] === $want) {
+            if (
+                $type === 'fdt' ?
+                strtolower(pathinfo($file, PATHINFO_EXTENSION)) === 'dtb' :
+                self::bootFileInfo($path)['role'] === $want
+            ) {
                 $out[] = $file;
             }
         }
@@ -7489,7 +7496,7 @@ abstract class FOGPage extends FOGBase
         return $out;
     }
     /**
-     * Builds a select of the kernel/init files present on disk.
+     * Builds a select of boot files present on disk.
      *
      * Falls back to a plain text input when the directory cannot be read, so
      * a server whose kernel directory has moved is still editable rather than
@@ -7497,7 +7504,7 @@ abstract class FOGPage extends FOGBase
      *
      * @param string $name    field name/id
      * @param string $current the currently stored value
-     * @param string $type    'kernel' or 'init'
+     * @param string $type    'kernel', 'init' or 'fdt'
      * @param string $class   css classes for the element
      *
      * @return string
@@ -7511,6 +7518,9 @@ abstract class FOGPage extends FOGBase
         $blankLabel = ''
     ) {
         $current = trim((string)$current);
+        $placeholder = $type === 'init' ?
+            'customInit.xz' :
+            ($type === 'fdt' ? 'deviceTree.dtb' : 'bzImage_Custom');
         if ($id === '') {
             $id = $name;
         }
@@ -7519,7 +7529,7 @@ abstract class FOGPage extends FOGBase
             return self::makeInput(
                 $class,
                 $name,
-                $type === 'init' ? 'customInit.xz' : 'bzImage_Custom',
+                $placeholder,
                 'text',
                 $id,
                 $current
@@ -7592,11 +7602,11 @@ abstract class FOGPage extends FOGBase
             . '" name="'
             . \Initiator::e($name)
             . '" id="'
-            . \Initiator::e($id)
-            . '" value="'
+             . \Initiator::e($id)
+             . '" value="'
             . \Initiator::e($current)
             . '" placeholder="'
-            . ($type === 'init' ? 'customInit.xz' : 'bzImage_Custom')
+            . $placeholder
             . '" autocomplete="off">'
             . (
                 $manualValue ?

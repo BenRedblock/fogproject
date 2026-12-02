@@ -311,6 +311,7 @@ $kernelDir = dirname(FOG_CACHE_DIR) . '/service/ipxe';
 mkdir($kernelDir, 0755, true);
 file_put_contents($kernelDir . '/arm_Image', str_repeat('K', 4096));
 file_put_contents($kernelDir . '/arm_init.cpio.gz', str_repeat('I', 2048));
+file_put_contents($kernelDir . '/board.dtb', str_repeat('D', 1024));
 
 $tftpSettings = [
     'FOG_TFTP_HOST' => 'tftp.example.test',
@@ -446,27 +447,29 @@ foreach (['materializeMany', 'removeMany'] as $method) {
 }
 
 /*
- * _stageBootFiles(): the kernel and init a TFTP-mode document names have
- * to exist in the TFTP root, beside pxelinux.cfg/, or `pxe boot` gets
- * `File not found` for a file FOG never copied. Size is the change
- * detector and a per-connection cache keeps reconcile() to one stat per
- * file, so each of those has to be shown to do its job on its own.
+ * _stageBootFiles(): the kernel, init and optional device tree a TFTP-mode
+ * document names have to exist in the TFTP root, beside pxelinux.cfg/, or
+ * `pxe boot` gets `File not found` for a file FOG never copied. Size is the
+ * change detector and a per-connection cache keeps reconcile() to one stat
+ * per file, so each of those has to be shown to do its job on its own.
  */
 $root = '/srv/tftp';
-$stageArgs = [$root, ['arm_Image', 'arm_init.cpio.gz']];
+$stageArgs = [$root, ['arm_Image', 'arm_init.cpio.gz', 'board.dtb']];
 $fakeFs->resetPuts();
 FogTestHarness::setStatic('FOG\Boot\UbootTftpSync', '_staged', []);
 FogTestHarness::callStatic('FOG\Boot\UbootTftpSync', '_stageBootFiles', $stageArgs);
 $t->check(
-    'a kernel and init missing from the TFTP root are uploaded beside pxelinux.cfg/',
-    [$root . '/arm_Image', $root . '/arm_init.cpio.gz'] === $fakeFs->putCalls
+    'kernel, init and device tree missing from the TFTP root are uploaded beside pxelinux.cfg/',
+    [$root . '/arm_Image', $root . '/arm_init.cpio.gz', $root . '/board.dtb'] === $fakeFs->putCalls
     && str_repeat('K', 4096) === ($fakeFs->contents[$root . '/arm_Image'] ?? '')
     && str_repeat('I', 2048) === ($fakeFs->contents[$root . '/arm_init.cpio.gz'] ?? '')
+    && str_repeat('D', 1024) === ($fakeFs->contents[$root . '/board.dtb'] ?? '')
 );
 $t->check(
     'staged boot files are made world-readable for a tftpd running as another user',
     0644 === ($fakeFs->chmodCalls[$root . '/arm_Image'] ?? null)
     && 0644 === ($fakeFs->chmodCalls[$root . '/arm_init.cpio.gz'] ?? null)
+    && 0644 === ($fakeFs->chmodCalls[$root . '/board.dtb'] ?? null)
 );
 
 $fakeFs->resetPuts();

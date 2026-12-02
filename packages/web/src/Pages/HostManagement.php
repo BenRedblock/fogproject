@@ -1196,6 +1196,7 @@ class HostManagement extends FOGPage
         $kernel = filter_input(INPUT_POST, 'kernel');
         $args = filter_input(INPUT_POST, 'args');
         $init = filter_input(INPUT_POST, 'init');
+        $deviceTree = filter_input(INPUT_POST, 'deviceTree');
         $dev = filter_input(INPUT_POST, 'dev');
         $domain = filter_input(INPUT_POST, 'domain');
         $domainname = filter_input(INPUT_POST, 'domainname');
@@ -1312,6 +1313,18 @@ class HostManagement extends FOGPage
                 'form-control hostinit-input',
                 '',
                 _('Use the default init')
+            ),
+            self::makeLabel(
+                $labelClass,
+                'deviceTree',
+                _('Host Device Tree')
+            ) => self::kernelFileSelect(
+                'deviceTree',
+                $deviceTree,
+                'fdt',
+                'form-control hostdevicetree-input',
+                '',
+                _('Use no device tree')
             ),
             self::makeLabel(
                 $labelClass,
@@ -1451,6 +1464,7 @@ class HostManagement extends FOGPage
         $kernel = filter_input(INPUT_POST, 'kernel');
         $args = filter_input(INPUT_POST, 'args');
         $init = filter_input(INPUT_POST, 'init');
+        $deviceTree = filter_input(INPUT_POST, 'deviceTree');
         $dev = filter_input(INPUT_POST, 'dev');
         $enforce = isset($_POST['enforce']) ?: self::getSetting(
             'FOG_ENFORCE_HOST_CHANGES'
@@ -1565,6 +1579,18 @@ class HostManagement extends FOGPage
             ),
             self::makeLabel(
                 $labelClass,
+                'deviceTree',
+                _('Host Device Tree')
+            ) => self::kernelFileSelect(
+                'deviceTree',
+                $deviceTree,
+                'fdt',
+                'form-control hostdevicetree-input',
+                '',
+                _('Use no device tree')
+            ),
+            self::makeLabel(
+                $labelClass,
                 'dev',
                 _('Host Primary Disk')
             ) => self::makeInput(
@@ -1644,6 +1670,9 @@ class HostManagement extends FOGPage
                 $kernelDevice = trim(
                     (string)filter_input(INPUT_POST, 'dev')
                 );
+                $deviceTree = trim(
+                    (string)filter_input(INPUT_POST, 'deviceTree')
+                );
                 $init = trim(
                     (string)filter_input(INPUT_POST, 'init')
                 );
@@ -1684,6 +1713,7 @@ class HostManagement extends FOGPage
                     ->set('kernel', $kernel)
                     ->set('kernelArgs', $kernelArgs)
                     ->set('kernelDevice', $kernelDevice)
+                    ->set('deviceTree', $deviceTree)
                     ->set('init', $init)
                     ->set('biosexit', $bootTypeExit)
                     ->set('efiexit', $efiBootTypeExit)
@@ -1765,6 +1795,9 @@ class HostManagement extends FOGPage
             filter_input(INPUT_POST, 'dev') ?:
             ($this->obj->get('kernelDevice') ?: '')
         );
+        $deviceTree = filter_has_var(INPUT_POST, 'deviceTree') ?
+            (string)filter_input(INPUT_POST, 'deviceTree') :
+            (string)$this->obj->get('deviceTree');
         // The per-host override from schema step 434; empty follows the
         // global setting. Read the same way as every other editable field
         // on this form -- a rejected POST is echoed back, not lost.
@@ -2064,6 +2097,18 @@ class HostManagement extends FOGPage
                 'form-control hostinit-input',
                 '',
                 _('Use the default init')
+            ),
+            self::makeLabel(
+                $labelClass,
+                'deviceTree',
+                _('Host Device Tree')
+            ) => self::kernelFileSelect(
+                'deviceTree',
+                $deviceTree,
+                'fdt',
+                'form-control hostdevicetree-input',
+                '',
+                _('Use no device tree')
             ),
             self::makeLabel(
                 $labelClass,
@@ -2464,6 +2509,9 @@ class HostManagement extends FOGPage
         $init = trim(
             (string)filter_input(INPUT_POST, 'init')
         );
+        $deviceTree = trim(
+            (string)filter_input(INPUT_POST, 'deviceTree')
+        );
         // The per-host override from schema step 434. Stored as '' rather
         // than null for empty -- Agent\Update::version() tests it with
         // trim((string)...) and falls back to the global setting on '', so
@@ -2546,6 +2594,7 @@ class HostManagement extends FOGPage
             ->set('kernel', $kernel)
             ->set('kernelArgs', $args)
             ->set('kernelDevice', $dev)
+            ->set('deviceTree', $deviceTree)
             ->set('init', $init)
             ->set('agentDesiredVersion', $agentDesiredVersion)
             ->set('agentUpdateRing', $agentUpdateRing)
@@ -6293,6 +6342,13 @@ class HostManagement extends FOGPage
                 'kind' => 'text',
                 'tab' => 'general'
             ],
+            'deviceTree' => [
+                'field' => 'deviceTree',
+                'empty' => '',
+                'label' => _('Host Device Tree'),
+                'kind' => 'fdt',
+                'tab' => 'general'
+            ],
             'init' => [
                 'field' => 'init',
                 'empty' => '',
@@ -6762,6 +6818,15 @@ class HostManagement extends FOGPage
                     'form-control',
                     $id,
                     _('Use the default init')
+                );
+            case 'fdt':
+                return self::kernelFileSelect(
+                    $name,
+                    '',
+                    'fdt',
+                    'form-control',
+                    $id,
+                    _('Use no device tree')
                 );
             case 'biosexit':
             case 'efiexit':

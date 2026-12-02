@@ -37,11 +37,10 @@ use FOG\Router\Route;
  * What this class deliberately does NOT do, because it is board-specific and
  * therefore the administrator's to own (see the U-Boot section of the docs):
  *
- *   - Deliver a DTB. No `fdt`/`fdtdir` directive is emitted, so U-Boot boots
- *     with the device tree already at $fdtcontroladdr -- on a Pi, the one the
- *     VideoCore firmware just built for the actual board revision, which is
- *     more accurate than anything FOG could serve. An admin who needs a
- *     different tree adds `fdt` to their own bootcmd.
+ *   - Choose a DTB by default. Unless the host has an explicit device-tree
+ *     filename, no `fdt`/`fdtdir` directive is emitted, so U-Boot boots with
+ *     the tree already at $fdtcontroladdr -- on a Pi, the one the VideoCore
+ *     firmware just built for the actual board revision.
  *   - Choose a load address. Those are per-board and belong in the U-Boot
  *     environment.
  *   - Serve U-Boot itself.
@@ -76,9 +75,15 @@ class UbootBootMenu extends BootMenuBase
      */
     private $_initrdUrl;
     /**
-     * Basenames of the kernel and init this document boots, in that
-     * order -- what UbootTftpSync has to stage next to the file when the
-     * board can only fetch over TFTP.
+     * Optional device-tree filename for the extlinux `fdt` directive
+     *
+     * @var string
+     */
+    private $_deviceTree = '';
+    /**
+     * Basenames of the kernel and init this document boots, plus its
+     * optional device tree -- what UbootTftpSync has to stage next to the
+     * file when the board can only fetch over TFTP.
      *
      * @var string[]
      */
@@ -213,9 +218,18 @@ class UbootBootMenu extends BootMenuBase
         if (self::$Host->isValid()) {
             $bzImage = self::$Host->get('kernel') ?: $bzImage;
             $imagefile = self::$Host->get('init') ?: $imagefile;
+            // A host's DTB is a filename in FOG_TFTP_PXE_KERNEL_DIR, not an
+            // arbitrary U-Boot path. Keep the directive relative to the TFTP
+            // root where UbootTftpSync stages the file.
+            $this->_deviceTree = basename(
+                trim((string)self::$Host->get('deviceTree'))
+            );
         }
 
         $this->_kernelFiles = [basename($bzImage), basename($imagefile)];
+        if ($this->_deviceTree !== '') {
+            $this->_kernelFiles[] = $this->_deviceTree;
+        }
         if ($tftp) {
             list($this->_kernelUrl, $this->_initrdUrl) = $this->_kernelFiles;
         } else {
@@ -378,29 +392,30 @@ class UbootBootMenu extends BootMenuBase
      */
     protected function _printTasking($kernelArgsArray)
     {
-        $this->_emit(
-            [
-                'menu label FOG Project tasking',
-                'kernel ' . $this->_kernelUrl,
-                'initrd ' . $this->_initrdUrl,
-                /*
-                 * Whitespace collapsed, not just trimmed. The base argument
-                 * string is built with the same conditional-space format
-                 * IpxeBootMenu uses, which leaves double spaces where an
-                 * optional argument is absent -- harmless on a kernel command
-                 * line, but this file is meant to be readable with curl by
-                 * someone debugging a board they cannot see.
-                 */
-                'append ' . trim(
-                    (string)preg_replace(
-                        '/\s+/',
-                        ' ',
-                        $this->_kernel . ' '
-                        . self::flattenKernelArgs($kernelArgsArray)
-                    )
-                ),
-            ]
+        $lines = [
+            'menu label FOG Project tasking',
+            'kernel ' . $this->_kernelUrl,
+            'initrd ' . $this->_initrdUrl,
+        ];
+        if ($this->_deviceTree !== '') {
+            $lines[] = 'fdt ' . $this->_deviceTree;
+        }
+        /*
+         * Whitespace collapsed, not just trimmed. The base argument string
+         * is built with the same conditional-space format IpxeBootMenu uses,
+         * which leaves double spaces where an optional argument is absent --
+         * harmless on a kernel command line, but this file is meant to be
+         * readable with curl by someone debugging a board they cannot see.
+         */
+        $lines[] = 'append ' . trim(
+            (string)preg_replace(
+                '/\s+/',
+                ' ',
+                $this->_kernel . ' '
+                . self::flattenKernelArgs($kernelArgsArray)
+            )
         );
+        $this->_emit($lines);
     }
 
     /**

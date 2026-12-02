@@ -13412,3 +13412,12 @@ $this->schema[] = [
     . "Case does not matter.','',"
     . "'General Settings')",
 ];
+
+// 500
+$this->schema[] = [
+    // Optional host-specific U-Boot device tree, stored as a filename from
+    // FOG_TFTP_PXE_KERNEL_DIR and staged beside the kernel/init for TFTP boot.
+    "ALTER TABLE `hosts` "
+    . "ADD COLUMN `hostFdt` varchar(250) NOT NULL DEFAULT '' "
+    . "AFTER `hostDevice`",
+];

@@ -71,6 +71,7 @@ class Host extends FOGController
         'kernelArgs' => 'hostKernelArgs',
         'kernel' => 'hostKernel',
         'kernelDevice' => 'hostDevice',
+        'deviceTree' => 'hostFdt',
         'init' => 'hostInit',
         'pending' => 'hostPending',
         'pub_key' => 'hostPubKey',

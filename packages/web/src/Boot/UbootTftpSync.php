@@ -39,14 +39,14 @@ use FOG\Router\Route;
  * mechanism FOGPage.php's kernel-upload action already uses for the same
  * reason: the TFTP root can be a remote storage node, not the web server.
  *
- * The kernel and init the file names go there too. U-Boot's pxe code
- * fetches every `kernel`/`initrd` line through the same TFTP getter as the
- * config, relative to the DHCP bootfile's directory; it has no HTTP path
- * at all (boot/pxe_utils.c). So the document is rendered with bare
- * filenames, and the bytes those names resolve to are copied from
- * FOG_TFTP_PXE_KERNEL_DIR into the TFTP root beside pxelinux.cfg/ -- once,
- * and again only when the size no longer matches, so a kernel update from
- * the web UI reaches wget-less boards on the next task or reconcile.
+ * The kernel and init named in the document go there too, as does a host's
+ * optional device tree. U-Boot's pxe code fetches `kernel`, `initrd` and
+ * `fdt` paths through the TFTP getter relative to the DHCP bootfile's
+ * directory; it has no HTTP path at all (boot/pxe_utils.c). So the document
+ * is rendered with bare filenames, and the bytes those names resolve to are
+ * copied from FOG_TFTP_PXE_KERNEL_DIR into the TFTP root beside
+ * pxelinux.cfg/ -- once, and again only when the size no longer matches, so
+ * updated boot files reach wget-less boards on the next task or reconcile.
  *
  * Two ways this gets called, both intentionally cheap for the common case
  * where nothing here is in use at all (no hosts with MACs, or a fleet with
@@ -184,8 +184,8 @@ class UbootTftpSync extends FOGBase
     }
 
     /**
-     * Copies the kernel and init a rendered document names into the TFTP
-     * root, when they are not already there at the same size.
+     * Copies the boot files a rendered document names into the TFTP root,
+     * when they are not already there at the same size.
      *
      * Reads the local copy from FOG_TFTP_PXE_KERNEL_DIR, which is where the
      * Kernel Update page and the installer put it. A setup whose kernel

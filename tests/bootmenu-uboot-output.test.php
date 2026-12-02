@@ -146,6 +146,16 @@ $scenarios = [
             'task' => $deployTask,
         ],
     ],
+    // A host can opt into an explicit device tree; the directive names a
+    // bare filename relative to the TFTP root.
+    'host-device-tree' => [
+        'host' => [
+            'id' => 1,
+            'name' => 'pi4',
+            'deviceTree' => 'board.dtb',
+            'task' => $deployTask,
+        ],
+    ],
     // An IPv6 web host and node address: bracketed as URL and NFS hosts,
     // bare in storageip=.
     'task-deploy-ipv6' => [

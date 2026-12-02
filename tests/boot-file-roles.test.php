@@ -198,6 +198,8 @@ $fixtures = [
     ],
     'arm_init.cpio.gz' => ["\x1f\x8b" . str_repeat('g', 512), 'init'],
     'customInit.lz4' => ["\x04\x22\x4d\x18" . str_repeat('l', 512), 'init'],
+    'board.dtb' => [fixtureRawImage('B'), 'payload'],
+    'overlay.dtbo' => [fixtureRawImage('O'), 'payload'],
     'memdisk' => [fixtureRawImage('D'), 'payload'],
     'memtest.bin' => [fixtureRawImage('T'), 'payload'],
     /**
@@ -280,6 +282,7 @@ $t->check(
 $kernels = $page::kernelFileList('kernel');
 $inits = $page::kernelFileList('init');
 $payloads = $page::kernelFileList('payload');
+$deviceTrees = $page::kernelFileList('fdt');
 
 /**
  * The reported bug, stated as an assertion. These four were offered as host
@@ -375,6 +378,10 @@ $t->check(
     'no kernel or init is offered as a payload',
     !in_array('bzImage', $payloads, true)
     && !in_array('init.xz', $payloads, true)
+);
+$t->check(
+    'the device-tree picker offers DTB files, but not overlays',
+    ['board.dtb'] === $deviceTrees
 );
 
 // --- ordering -------------------------------------------------------------
